@@ -36,6 +36,7 @@ Secrets and machine-specific paths may be supplied through the process environme
 | `CHROME_PATH` | Optional Chrome/Chromium executable fallback for demo verification. The Electron browser helper is primary; no extra Chromium is downloaded. PDFs/SVGs use native rendering. |
 | `LH_DATA_DIR` | Relocates mutable chats, jobs, graph, settings and prompt overrides; default is repo `data/`. |
 | `LH_AUTH_FILE` | Relocates the API-key/custom-endpoint credential file; default is repo-root `auth.json`, separate from `data/`. |
+| `LH_ALLOWED_HOSTS` | Optional Host gate for serving beyond 127.0.0.1 (the phone, over the tailnet): a comma-separated list of hostnames; any other Host header gets 421. List every name the browser uses, including the MagicDNS name, e.g. `juns-macbook-pro.uaru-trout.ts.net,100.125.54.47,127.0.0.1,localhost` while `next start -H 100.125.54.47` binds the Tailscale IP. Unset, every host is answered. |
 
 The packaged desktop host sets its own data/auth locations under Electron `userData`; it does not use the repository's development profile. Auth files are owner-only plaintext, not an encrypted vault. Keep `.env.local`, auth/connection files and learning data out of commits and build artifacts. Do not copy a personal profile into fixtures or a reproduction workspace.
 

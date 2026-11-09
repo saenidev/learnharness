@@ -5,10 +5,10 @@ import { hostAllowed } from "./src/server/host-gate.ts";
 /** Applies to every API method, including SSE and spending/settings routes.
  * No public callback or worker bypass: internal jobs call server functions,
  * and any legitimate self-HTTP request must carry the private capability. */
-export function proxy(request: NextRequest) {
-	if (!hostAllowed(request.headers.get("host"))) {
+export async function proxy(request: NextRequest) {
+	if (!(await hostAllowed(request.headers.get("host")))) {
 		return NextResponse.json(
-			{ error: "This host is not in LH_ALLOWED_HOSTS." },
+			{ error: "This host is not in LH_ALLOWED_HOSTS or a Tailscale name of this machine." },
 			{ status: 421, headers: { "Cache-Control": "no-store" } },
 		);
 	}

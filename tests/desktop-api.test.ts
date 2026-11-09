@@ -45,7 +45,7 @@ test("desktop capability injects only trusted app mainframe exact-origin API req
 	assert.equal(desktopAPIHeaders(details, origin, null, [win])[HEADER], undefined, "externally launched desktop dev receives no packaged capability");
 });
 
-test("all methods fail closed for desktop missing/wrong secret; matcher covers SSE/settings/spending, pages stay outside the secret", () => {
+test("all methods fail closed for desktop missing/wrong secret; matcher covers SSE/settings/spending, pages stay outside the secret", async () => {
 	assert(desktopAPIAuthorized(new Headers(), {}), "browser-only API-key mode unchanged");
 	assert(!desktopAPIAuthorized(new Headers({ [HEADER]: secret }), { LH_DESKTOP_SERVER: "1" }), "missing server secret must not disable authorization");
 	for (const value of [undefined, "", "wrong", secret + ", " + secret]) {
@@ -61,8 +61,8 @@ test("all methods fail closed for desktop missing/wrong secret; matcher covers S
 		process.env.LH_DESKTOP_SERVER = "1";
 		process.env.LH_DESKTOP_API_SECRET = secret;
 		for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]) {
-			assert.equal(proxy(new NextRequest(origin + "/api/settings", { method })).status, 403);
-			assert.equal(proxy(new NextRequest(origin + "/api/settings", { method, headers: { [HEADER]: secret } })).headers.get("x-middleware-next"), "1");
+			assert.equal((await proxy(new NextRequest(origin + "/api/settings", { method }))).status, 403);
+			assert.equal((await proxy(new NextRequest(origin + "/api/settings", { method, headers: { [HEADER]: secret } }))).headers.get("x-middleware-next"), "1");
 		}
 	} finally {
 		if (originalMarker === undefined) delete process.env.LH_DESKTOP_SERVER; else process.env.LH_DESKTOP_SERVER = originalMarker;

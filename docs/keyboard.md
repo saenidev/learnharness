@@ -18,11 +18,16 @@ in-app cheat sheet. See [Getting started](getting-started.md) for setup.
 | New session | Mod+N |
 | Rename current session | F2 |
 | Toggle all your thinking in the session | Mod+T |
+| Toggle all Why explanations in the session | Mod+Y |
+| Toggle all agent thinking in the session | Unbound |
 | Find in session / search graph or chains view | Mod+F |
 | Shortcut cheat sheet | ? |
 
 Surface-specific actions require their surface to be mounted. Bare shortcuts
 such as **?** and **F2** do not fire while typing; modifier shortcuts still do.
+
+In an active chat, **Mod+Y** also toggles Why from the composer. **Mod+Shift+Z**
+redoes a composer edit. Rebinding Why frees **Mod+Y** for composer redo.
 
 **Settings → Keyboard** displays the registry and offers Rebind, per-action
 Reset, and Reset all controls. Overrides are stored on this device in
@@ -89,6 +94,7 @@ While a select question is expanded and active:
 
 - **↑/↓** walk answer rows: options first, then **I don't know** (quiz) or
   **Other…** (ask). The walk stops at either end; it does not wrap.
+- **1–9** select or toggle the visible row at that position, including **I don't know** and **Other…**. Selecting does not submit; Enter submits. Digits keep their normal meaning in input fields and during composition.
 - **Space** acts like clicking the walked row: toggles a multi-select option or
   picks a single-select option. Selecting Other focuses its input; Space on an
   already selected Other row deselects it without erasing its text.

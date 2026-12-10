@@ -21,14 +21,24 @@ export async function hostAllowed(
 
 const TAILNET_TTL_MS = 30_000;
 let tailnetCache: { at: number; names: Promise<string[]> } | undefined;
+let lastTailnetNames: string[] = [];
 
 /** This machine's own Tailscale names; empty when Tailscale cannot answer. */
 function tailnetNames(): Promise<string[]> {
 	const now = Date.now();
 	if (!tailnetCache || now - tailnetCache.at > TAILNET_TTL_MS) {
-		tailnetCache = { at: now, names: readTailnetNames() };
+		const names = readTailnetNames();
+		void names.then((resolved) => { lastTailnetNames = resolved; });
+		tailnetCache = { at: now, names };
 	}
 	return tailnetCache.names;
+}
+
+/** The Tailscale names last read by hostAllowed, for the synchronous API host
+ * check (browserHostAllowed). Proxy awaits hostAllowed first on every request,
+ * so this is current wherever that check runs after it. */
+export function knownTailnetNames(): readonly string[] {
+	return lastTailnetNames;
 }
 
 async function readTailnetNames(): Promise<string[]> {

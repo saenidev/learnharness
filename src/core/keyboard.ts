@@ -34,9 +34,13 @@ export type KeyAction =
 	| "question-next-row"
 	| "question-prev-row"
 	| "question-pick-row"
+	| "question-pick-number"
 	| "question-submit"
 	| "open-settings"
-	| "toggle-user-thinking";
+	| "toggle-user-thinking"
+	| "toggle-why"
+	| "toggle-agent-thinking"
+	| "toggle-question-thread";
 
 /** Where the cheat sheet groups an action (display only — dispatch is
  *  global; a seam that isn't mounted simply no-ops). */
@@ -47,6 +51,7 @@ export interface KeyActionDef {
 	/** Cheat-sheet label. */
 	label: string;
 	scope: KeyScope;
+	/** "" = unbound until the user assigns a key in Settings → Keyboard. */
 	binding: string;
 	/** Display-only (cheat sheet) — contextual keys a SURFACE owns (the
 	 *  question dock's row machine); never dispatched from the registry,
@@ -69,6 +74,9 @@ export const KEYBOARD_ACTIONS: readonly KeyActionDef[] = [
 	{ id: "new-session", label: "New session", scope: "global", binding: "mod+n" },
 	{ id: "rename-session", label: "Rename session", scope: "chat", binding: "f2" },
 	{ id: "toggle-user-thinking", label: "Toggle all your thinking", scope: "chat", binding: "mod+t" },
+	{ id: "toggle-why", label: "Toggle all Why", scope: "chat", binding: "mod+y" },
+	{ id: "toggle-agent-thinking", label: "Toggle all agent thinking", scope: "chat", binding: "" },
+	{ id: "toggle-question-thread", label: "Question · ask for a nudge (side thread)", scope: "chat", binding: "mod+j" },
 	// Mod+F is surface-scoped: graph node search and session text Find share
 	// one action/binding. Only the currently mounted surface listens.
 	{ id: "find", label: "Find", scope: "global", binding: "mod+f" },
@@ -84,20 +92,24 @@ export const KEYBOARD_ACTIONS: readonly KeyActionDef[] = [
 	{ id: "question-next-row", label: "Question · next row", scope: "chat", binding: "arrowdown", displayOnly: true },
 	{ id: "question-prev-row", label: "Question · previous row", scope: "chat", binding: "arrowup", displayOnly: true },
 	{ id: "question-pick-row", label: "Question · pick row", scope: "chat", binding: "space", displayOnly: true },
+	{ id: "question-pick-number", label: "Question · select row by number", scope: "chat", binding: "1–9", displayOnly: true },
 	{ id: "question-submit", label: "Question · submit", scope: "chat", binding: "enter", displayOnly: true },
 ];
 
+export type KeymapAction = KeyAction | `plugin:${string}:${string}`;
+export type KeymapOverrides = Partial<Record<KeymapAction, string>>;
+export const KEYMAP_CHANGED_EVENT = "lh:keymap-changed";
 const STORAGE_KEY = "lh:keymap";
 
 /** localStorage overrides ({actionId: binding}) — read once per module
  *  instance; the settings editor will write this key. Guarded: SSR and a
  *  corrupt/absent store both fall back to defaults. */
-export function loadOverrides(): Partial<Record<KeyAction, string>> {
+export function loadOverrides(): KeymapOverrides {
 	if (typeof window === "undefined") return {};
 	try {
 		const raw = window.localStorage.getItem(STORAGE_KEY);
 		if (!raw) return {};
-		const parsed = JSON.parse(raw) as Partial<Record<KeyAction, string>>;
+		const parsed = JSON.parse(raw) as KeymapOverrides;
 		if (parsed && typeof parsed === "object") return parsed;
 	} catch {
 		/* corrupt store = defaults */
@@ -108,7 +120,7 @@ export function loadOverrides(): Partial<Record<KeyAction, string>> {
 /** Write the full overrides map ({actionId: binding}) — the settings
  *  editor's rebind/reset persistence. Guarded: SSR no-ops. An empty
  *  map clears the store entirely (all-defaults). */
-export function saveOverrides(overrides: Partial<Record<KeyAction, string>>): void {
+export function saveOverrides(overrides: KeymapOverrides): void {
 	if (typeof window === "undefined") return;
 	try {
 		if (Object.keys(overrides).length) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
@@ -116,6 +128,7 @@ export function saveOverrides(overrides: Partial<Record<KeyAction, string>>): vo
 	} catch {
 		/* storage unavailable = overrides don't persist, defaults keep working */
 	}
+	window.dispatchEvent?.(new window.Event(KEYMAP_CHANGED_EVENT));
 }
 
 /** The live key map: defaults with user overrides applied. */
@@ -217,18 +230,28 @@ const KEY_GLYPH: Record<string, string> = {
 	tab: "⇥",
 	escape: "Esc",
 	space: "Space",
+	" ": "Space",
 };
 
 /** Format a binding for display: "mod+shift+f" → "⌘⇧F". */
 export function formatBinding(binding: string): string {
-	const parts = binding.split("+");
-	const key = parts.pop()!; // last part is always the key
+	if (!binding) return "";
 	const glyphs: string[] = [];
-	for (const part of parts) {
-		if (part === "mod") glyphs.push(MOD_GLYPH);
-		else if (part === "alt") glyphs.push(ALT_GLYPH);
-		else if (part === "shift") glyphs.push(SHIFT_GLYPH);
+	let rest = binding;
+	while (true) {
+		if (rest.startsWith("mod+") && rest.length > 4) {
+			glyphs.push(MOD_GLYPH);
+			rest = rest.slice(4);
+		} else if (rest.startsWith("alt+") && rest.length > 4) {
+			glyphs.push(ALT_GLYPH);
+			rest = rest.slice(4);
+		} else if (rest.startsWith("shift+") && rest.length > 6) {
+			glyphs.push(SHIFT_GLYPH);
+			rest = rest.slice(6);
+		} else {
+			break;
+		}
 	}
-	const keyGlyph = KEY_GLYPH[key] ?? key.toUpperCase();
+	const keyGlyph = KEY_GLYPH[rest] ?? rest.toUpperCase();
 	return glyphs.join("") + keyGlyph;
 }
